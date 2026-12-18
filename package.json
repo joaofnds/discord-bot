@@ -9,7 +9,7 @@
   "scripts": {
     "start": "bun src/main.ts",
     "start:watch": "bun --watch src/main.ts",
-    "build": "bun build --compile src/main.ts --outfile bot"
+    "build": "bun build --compile --trim src/main.ts --outfile bot"
   },
   "dependencies": {
     "discord.js": "14.25.1",
