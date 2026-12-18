@@ -5,14 +5,14 @@ tools or proposing changes.
 
 ## Toolchain
 
-Use Bun and the scripts in `package.json` for development and checks. The lint
-script runs the installed Oxlint through Bun so its Node shebang does not
-introduce a second runtime. Keep the production dependency
-overrides when migrating tooling. Remove them only with a deliberate dependency
-update so runtime changes remain reviewable.
+Run `mise run ci` for all checks with the Bun version pinned in `mise.toml`.
+Run `bun lint` directly. Bun reads `.oxlintrc.json` without a separate linter.
 
-Let Bun load `.env` for local source execution. If Bun is missing from the shell
-PATH, run commands through `mise exec -- bun`.
+Use the `package.json` scripts for development and let Bun load `.env` locally.
+If Bun is missing or the shell uses a different version, use `mise exec -- bun`.
+
+Keep production dependency versions in `bun.lock` unchanged during tooling
+migrations so runtime updates can be reviewed separately.
 
 Keep tests Jest-like with `describe`, `it`, and `expect` from `bun:test`. Use nested
 `describe` blocks for contexts and preserve the handwritten fakes below.

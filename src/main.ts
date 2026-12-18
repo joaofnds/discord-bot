@@ -126,7 +126,7 @@ const crons = [
 
 function exit(code: number) {
   crons.forEach((cron) => cron.stop());
-  client.destroy();
+  void client.destroy();
   process.exit(code);
 }
 

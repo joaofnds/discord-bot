@@ -2,16 +2,15 @@
   "name": "discord-bot",
   "private": true,
   "type": "module",
-  "packageManager": "bun@1.4.4",
+  "packageManager": "bun@1.5.0",
   "engines": {
-    "bun": "1.4.4"
+    "bun": "1.5.0"
   },
   "scripts": {
     "start": "bun src/main.ts",
     "start:watch": "bun --watch src/main.ts",
     "test": "bun test",
     "typecheck": "bun check",
-    "lint": "bunx --bun --no-install oxlint --deny-warnings",
     "format": "bun fmt .",
     "format:check": "bun fmt --check .",
     "build": "bun build --compile src/main.ts --outfile bot"
@@ -22,7 +21,6 @@
     "zod": "3.25.76"
   },
   "devDependencies": {
-    "@types/bun": "1.4.3",
-    "oxlint": "1.88.0"
+    "bun-types": "1.5.0"
   }
 }

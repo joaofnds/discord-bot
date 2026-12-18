@@ -65,7 +65,7 @@ export class XKCD extends Chain {
   }
 
   private sliceOrder(token: string): number[] {
-    return [...token].map((letter) => this.canonical.indexOf(letter));
+    return Array.from(token, (letter) => this.canonical.indexOf(letter));
   }
 
   private isIdentity(order: number[]): boolean {
@@ -73,6 +73,6 @@ export class XKCD extends Chain {
   }
 
   private sorted(text: string): string {
-    return [...text].sort().join("");
+    return Array.from(text).sort().join("");
   }
 }
