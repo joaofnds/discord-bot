@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "bun:test";
 import { MessageMock } from "../../test/message-mock.ts";
 import { RememberWhenCalled } from "../../test/remember-when-called.ts";
+import { ReturnWhenEqual } from "../../test/return-when-equal.ts";
 import {
   anonymous,
   cLigaMeu,
@@ -288,6 +289,14 @@ describe(Reply.name, () => {
   });
 
   describe("when does not match", () => {
+    it("returns the next handler's result", async () => {
+      const chain = linkChain(sut, new ReturnWhenEqual("foo", "from next"));
+
+      const result = await chain.handle(new MessageMock("foo"));
+
+      expect(result).toBe("from next");
+    });
+
     const testCases = [
       "foo",
       "simples",

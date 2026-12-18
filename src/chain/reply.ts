@@ -97,6 +97,6 @@ export class Reply extends Chain {
       if (reply) return await message.reply(reply);
     }
 
-    this.next?.handle(message);
+    return this.next?.handle(message);
   }
 }
