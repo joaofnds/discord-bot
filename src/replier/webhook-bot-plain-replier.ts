@@ -13,7 +13,9 @@ export class WebhookBotPlanReplier implements Replier {
 
   reply(str: string) {
     if (this.regexes.some((regex) => regex.test(str))) {
-      this.bot.send(this.response);
+      this.bot.send(this.response).catch(() => {
+        console.error("Failed to send webhook reply");
+      });
     }
 
     return undefined;
