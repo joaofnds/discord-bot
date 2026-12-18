@@ -6,7 +6,7 @@ import { linkChain } from "./link-chain.ts";
 
 describe(GitHubIssue.name, () => {
   const baseURL = "https://github.com/joaofnds/dotfiles/issues";
-  const channelIDs = [new MessageMock("").channel.id, "1"];
+  const channelIDs = [new MessageMock("").channel.id, "42"];
   const githubIssue = new GitHubIssue(baseURL, channelIDs);
 
   const testCases = [
@@ -33,7 +33,7 @@ describe(GitHubIssue.name, () => {
     });
   }
 
-  for (const channelID in channelIDs) {
+  for (const channelID of channelIDs) {
     it(`replies to channel ${channelID}`, async () => {
       const message = new MessageMock("#123");
       message.channel.id = channelID;
