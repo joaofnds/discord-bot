@@ -14,10 +14,10 @@ jobs:
         with:
           bun-version: "1.5.0"
       - run: bun --no-env-file install --frozen-lockfile --ignore-scripts
-      - run: bun run typecheck
+      - run: bun check
       - run: bun lint
-      - run: bun run format:check
-      - run: bun run test
+      - run: bun fmt --check .
+      - run: bun test
 
   release:
     if: github.ref == 'refs/heads/main'

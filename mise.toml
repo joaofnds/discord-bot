@@ -2,4 +2,4 @@
 bun = "1.5.0"
 
 [tasks.ci]
-run = ["bun run typecheck", "bun lint", "bun run format:check", "bun run test"]
+run = ["bun check", "bun lint", "bun fmt --check .", "bun test"]
