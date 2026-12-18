@@ -34,6 +34,7 @@ import { ClientWrapper } from "./discord/client-wrapper.ts";
 import { WebhookBot } from "./discord/webhook-bot.ts";
 import { ClaudeStatusAPI } from "./lib/claude-status-api.ts";
 import { BunScheduler } from "./lib/bun-scheduler.ts";
+import { DadJokes } from "./lib/dad-jokes.ts";
 import { ExchangeRates } from "./lib/exchange-rates.ts";
 import { FishSpeech } from "./lib/fish-speech.ts";
 import { NativeClock } from "./lib/native-clock.ts";
@@ -98,8 +99,8 @@ const crons = [
   ),
   new DadJokeBot(
     new WebhookBot(config.dadBotURL),
-    config.rapidAPIURL,
-    config.rapidAPIKey,
+    new DadJokes(config.rapidAPIURL, config.rapidAPIKey, fetch, random),
+    Bun.sleep,
     scheduler,
   ),
   new DevDadJokeBot(
