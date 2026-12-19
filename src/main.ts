@@ -46,6 +46,7 @@ import time from "./lib/time.ts";
 import { XKCDAPI } from "./lib/xkcd-api.ts";
 
 const config = Config.fromEnv();
+const clock = new NativeClock();
 const http = new FetchHttpService();
 const say = new SayCommand(new FishSpeech(config.fishApiKey, fetch));
 const random = new MathRandom();
@@ -102,7 +103,7 @@ const crons = [
     new WebhookBot(config.dadBotURL),
     { url: config.rapidAPIURL, key: config.rapidAPIKey },
     http,
-    Bun.sleep,
+    clock,
     scheduler,
   ),
   new DevDadJokeBot(
@@ -121,7 +122,7 @@ const crons = [
   new ClaudeStatusBot(
     new ClaudeStatusAPI(),
     new WebhookBot(config.claudeOutageBotURL),
-    new NativeClock(),
+    clock,
     random,
     scheduler,
   ),

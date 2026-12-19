@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "bun:test";
+import { FakeClock } from "../../test/fake-clock.ts";
 import { FakeHttpService } from "../../test/fake-http-service.ts";
 import { FakeScheduler } from "../../test/fake-scheduler.ts";
 import { WebhookBotMock } from "../../test/webhook-bot-mock.ts";
@@ -11,34 +12,23 @@ describe(DadJokeBot.name, () => {
 
   let webhook: WebhookBotMock;
   let http: FakeHttpService;
-  let delays: number[];
-  let wait: () => Promise<void>;
+  let clock: FakeClock;
   let bot: DadJokeBot;
 
   beforeEach(() => {
     webhook = new WebhookBotMock("dad");
     http = new FakeHttpService();
-    delays = [];
-    wait = () => Promise.resolve();
+    clock = new FakeClock();
     bot = new DadJokeBot(
       webhook,
       { url: "https://dad-jokes.p.rapidapi.com/random", key: "fake" },
       http,
-      (ms) => {
-        delays.push(ms);
-        return wait();
-      },
+      clock,
       new FakeScheduler(),
     );
   });
 
   it("sends the setup and waits twenty seconds before sending the punchline", async () => {
-    const paused = Promise.withResolvers<void>();
-    const resume = Promise.withResolvers<void>();
-    wait = () => {
-      paused.resolve();
-      return resume.promise;
-    };
     http.respondWith(
       Response.json({
         body: [{ setup: " Question? ", punchline: "Answer!" }],
@@ -46,9 +36,13 @@ describe(DadJokeBot.name, () => {
     );
 
     const delivery = bot.run();
-    await paused.promise;
+    await clock.waitForSleep();
+
+    clock.tickBy(19_999);
+    await Promise.resolve();
     expect(webhook.messages).toEqual(["Question?"]);
-    resume.resolve();
+
+    clock.tickBy(1);
     await delivery;
 
     expect(http.requests).toHaveLength(1);
@@ -60,7 +54,7 @@ describe(DadJokeBot.name, () => {
     expect(headers.get("X-Rapidapi-Host")).toBe("dad-jokes.p.rapidapi.com");
     expect(request.options?.signal?.aborted).toBe(false);
     expect(webhook.messages).toEqual(["Question?", "Answer!"]);
-    expect(delays).toEqual([20_000]);
+    expect(clock.sleeps).toEqual([20_000]);
   });
 
   describe("when RapidAPI fails", () => {
@@ -104,7 +98,7 @@ describe(DadJokeBot.name, () => {
         await bot.run();
 
         expect(webhook.messages).toEqual([apiDownMessage]);
-        expect(delays).toEqual([]);
+        expect(clock.sleeps).toEqual([]);
       },
     );
 
@@ -114,7 +108,7 @@ describe(DadJokeBot.name, () => {
       await bot.run();
 
       expect(webhook.messages).toEqual([apiDownMessage]);
-      expect(delays).toEqual([]);
+      expect(clock.sleeps).toEqual([]);
     });
   });
 
@@ -131,10 +125,7 @@ describe(DadJokeBot.name, () => {
         failingBot,
         { url: "https://dad-jokes.p.rapidapi.com/random", key: "fake" },
         http,
-        (ms) => {
-          delays.push(ms);
-          return Promise.resolve();
-        },
+        clock,
         new FakeScheduler(),
       );
       http.respondWith(
@@ -148,7 +139,7 @@ describe(DadJokeBot.name, () => {
       );
 
       expect(sent).toEqual(["Question?"]);
-      expect(delays).toEqual([]);
+      expect(clock.sleeps).toEqual([]);
     });
   });
 });

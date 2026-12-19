@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Bot } from "../discord/bot.ts";
+import { Clock } from "../lib/clock.ts";
 import { CronJob, Scheduler } from "../lib/cron.ts";
 import { HttpService } from "../lib/http-service.ts";
 
@@ -21,7 +22,7 @@ export class DadJokeBot implements Disposable {
     private readonly bot: Bot,
     private readonly rapidAPI: { url: string; key: string },
     private readonly http: HttpService,
-    private readonly sleep: (ms: number) => Promise<void>,
+    private readonly clock: Clock,
     scheduler: Scheduler,
   ) {
     this.cron = new CronJob(
@@ -60,7 +61,7 @@ export class DadJokeBot implements Disposable {
     }
 
     await this.bot.send(joke.setup);
-    await this.sleep(20_000);
+    await this.clock.sleep(20_000);
     await this.bot.send(joke.punchline);
   }
 
