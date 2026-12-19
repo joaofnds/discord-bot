@@ -1,16 +1,12 @@
 import { expect, it } from "bun:test";
 import { MyinstantsAPI } from "./myinstants-api.ts";
 
-function requestUrl(input: string | URL | Request) {
-  return input instanceof Request ? input.url : input.toString();
-}
-
 it("MyinstantsAPI.search parses results from the search page", async () => {
   const originalFetch = globalThis.fetch;
 
   try {
-    globalThis.fetch = ((input: string | URL | Request) => {
-      expect(requestUrl(input)).toStrictEqual(
+    globalThis.fetch = ((input: string) => {
+      expect(input).toStrictEqual(
         "https://www.myinstants.com/en/search/?name=bruh",
       );
 
@@ -57,8 +53,8 @@ it("MyinstantsAPI.getInstant parses the instant page", async () => {
   const originalFetch = globalThis.fetch;
 
   try {
-    globalThis.fetch = ((input: string | URL | Request) => {
-      expect(requestUrl(input)).toStrictEqual(
+    globalThis.fetch = ((input: string) => {
+      expect(input).toStrictEqual(
         "https://www.myinstants.com/en/instant/bruh/",
       );
 
