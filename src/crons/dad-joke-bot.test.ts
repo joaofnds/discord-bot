@@ -4,6 +4,7 @@ import { FakeHttpService } from "../../test/fake-http-service.ts";
 import { FakeScheduler } from "../../test/fake-scheduler.ts";
 import { WebhookBotMock } from "../../test/webhook-bot-mock.ts";
 import type { Bot } from "../discord/bot.ts";
+import time from "../lib/time.ts";
 import { DadJokeBot } from "./dad-joke-bot.ts";
 
 describe(DadJokeBot.name, () => {
@@ -38,11 +39,11 @@ describe(DadJokeBot.name, () => {
     const delivery = bot.run();
     await clock.waitForSleep();
 
-    clock.tickBy(19_999);
+    clock.tickBy(20 * time.Second - time.Millisecond);
     await Promise.resolve();
     expect(webhook.messages).toEqual(["Question?"]);
 
-    clock.tickBy(1);
+    clock.tickBy(time.Millisecond);
     await delivery;
 
     expect(http.requests).toHaveLength(1);
@@ -54,7 +55,7 @@ describe(DadJokeBot.name, () => {
     expect(headers.get("X-Rapidapi-Host")).toBe("dad-jokes.p.rapidapi.com");
     expect(request.options?.signal?.aborted).toBe(false);
     expect(webhook.messages).toEqual(["Question?", "Answer!"]);
-    expect(clock.sleeps).toEqual([20_000]);
+    expect(clock.sleeps).toEqual([20 * time.Second]);
   });
 
   describe("when RapidAPI fails", () => {

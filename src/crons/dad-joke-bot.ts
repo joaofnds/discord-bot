@@ -3,6 +3,7 @@ import { Bot } from "../discord/bot.ts";
 import { Clock } from "../lib/clock.ts";
 import { CronJob, Scheduler } from "../lib/cron.ts";
 import { HttpService } from "../lib/http-service.ts";
+import time from "../lib/time.ts";
 
 export class DadJokeBot implements Disposable {
   private static readonly jokeResponseSchema = z.object({
@@ -61,7 +62,7 @@ export class DadJokeBot implements Disposable {
     }
 
     await this.bot.send(joke.setup);
-    await this.clock.sleep(20_000);
+    await this.clock.sleep(20 * time.Second);
     await this.bot.send(joke.punchline);
   }
 
@@ -71,7 +72,7 @@ export class DadJokeBot implements Disposable {
         "X-Rapidapi-Key": this.rapidAPI.key,
         "X-Rapidapi-Host": "dad-jokes.p.rapidapi.com",
       },
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(10 * time.Second),
     });
 
     if (!response.ok) {
