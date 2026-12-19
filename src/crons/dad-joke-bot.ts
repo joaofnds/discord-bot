@@ -1,14 +1,20 @@
 import { CronJob, Scheduler } from "../lib/cron.ts";
-import { DadJokes } from "../lib/dad-jokes.ts";
+import { z } from "zod";
 import { Bot } from "../discord/bot.ts";
+
+const jokeResponseSchema = z.object({
+  body: z
+    .array(z.object({ setup: z.string(), punchline: z.string() }))
+    .nonempty(),
+});
 
 export class DadJokeBot implements Disposable {
   private readonly cron: CronJob;
 
   constructor(
     private readonly bot: Bot,
-    private readonly jokes: Pick<DadJokes, "get">,
-    private readonly sleep: (ms: number) => Promise<void>,
+    private readonly rapidAPIURL: string,
+    private readonly rapidAPIKey: string,
     scheduler: Scheduler,
   ) {
     this.cron = new CronJob(
@@ -33,10 +39,19 @@ export class DadJokeBot implements Disposable {
     this.stop();
   }
 
-  async run() {
-    const { setup, punchline } = await this.jokes.get();
+  private async run() {
+    const response = await fetch(this.rapidAPIURL, {
+      headers: {
+        "X-Rapidapi-Key": this.rapidAPIKey,
+        "X-Rapidapi-Host": "dad-jokes.p.rapidapi.com",
+      },
+    });
+    const {
+      body: [{ setup, punchline }],
+    } = jokeResponseSchema.parse(await response.json());
+
     await this.bot.send(setup);
-    await this.sleep(20_000);
+    await Bun.sleep(20_000);
     await this.bot.send(punchline);
   }
 }
