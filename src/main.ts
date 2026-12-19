@@ -35,6 +35,7 @@ import { WebhookBot } from "./discord/webhook-bot.ts";
 import { ClaudeStatusAPI } from "./lib/claude-status-api.ts";
 import { BunScheduler } from "./lib/bun-scheduler.ts";
 import { ExchangeRates } from "./lib/exchange-rates.ts";
+import { FetchHttpService } from "./lib/fetch-http-service.ts";
 import { FishSpeech } from "./lib/fish-speech.ts";
 import { NativeClock } from "./lib/native-clock.ts";
 import { MyinstantsAPI } from "./lib/myinstants-api.ts";
@@ -45,6 +46,7 @@ import time from "./lib/time.ts";
 import { XKCDAPI } from "./lib/xkcd-api.ts";
 
 const config = Config.fromEnv();
+const http = new FetchHttpService();
 const say = new SayCommand(new FishSpeech(config.fishApiKey, fetch));
 const random = new MathRandom();
 const scheduler = new BunScheduler();
@@ -99,7 +101,7 @@ const crons = [
   new DadJokeBot(
     new WebhookBot(config.dadBotURL),
     { url: config.rapidAPIURL, key: config.rapidAPIKey },
-    fetch,
+    http,
     Bun.sleep,
     scheduler,
   ),

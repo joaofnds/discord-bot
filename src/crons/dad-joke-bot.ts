@@ -1,25 +1,26 @@
 import { z } from "zod";
 import { Bot } from "../discord/bot.ts";
 import { CronJob, Scheduler } from "../lib/cron.ts";
-
-const jokeResponseSchema = z.object({
-  body: z
-    .array(
-      z.object({
-        setup: z.string().trim().min(1).max(2000),
-        punchline: z.string().trim().min(1).max(2000),
-      }),
-    )
-    .nonempty(),
-});
+import { HttpService } from "../lib/http-service.ts";
 
 export class DadJokeBot implements Disposable {
+  private static readonly jokeResponseSchema = z.object({
+    body: z
+      .array(
+        z.object({
+          setup: z.string().trim().min(1).max(2000),
+          punchline: z.string().trim().min(1).max(2000),
+        }),
+      )
+      .nonempty(),
+  });
+
   private readonly cron: CronJob;
 
   constructor(
     private readonly bot: Bot,
     private readonly rapidAPI: { url: string; key: string },
-    private readonly request: (request: Request) => Promise<Response>,
+    private readonly http: HttpService,
     private readonly sleep: (ms: number) => Promise<void>,
     scheduler: Scheduler,
   ) {
@@ -64,15 +65,13 @@ export class DadJokeBot implements Disposable {
   }
 
   private async fetchJoke() {
-    const response = await this.request(
-      new Request(this.rapidAPI.url, {
-        headers: {
-          "X-Rapidapi-Key": this.rapidAPI.key,
-          "X-Rapidapi-Host": "dad-jokes.p.rapidapi.com",
-        },
-        signal: AbortSignal.timeout(10_000),
-      }),
-    );
+    const response = await this.http.get(this.rapidAPI.url, {
+      headers: {
+        "X-Rapidapi-Key": this.rapidAPI.key,
+        "X-Rapidapi-Host": "dad-jokes.p.rapidapi.com",
+      },
+      signal: AbortSignal.timeout(10_000),
+    });
 
     if (!response.ok) {
       throw new Error(`RapidAPI returned HTTP ${response.status}`);
@@ -80,7 +79,7 @@ export class DadJokeBot implements Disposable {
 
     const {
       body: [joke],
-    } = jokeResponseSchema.parse(await response.json());
+    } = DadJokeBot.jokeResponseSchema.parse(await response.json());
 
     return joke;
   }

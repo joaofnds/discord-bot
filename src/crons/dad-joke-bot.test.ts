@@ -1,56 +1,48 @@
-import { describe, expect, it } from "bun:test";
+import { beforeEach, describe, expect, it } from "bun:test";
+import { FakeHttpService } from "../../test/fake-http-service.ts";
 import { FakeScheduler } from "../../test/fake-scheduler.ts";
 import { WebhookBotMock } from "../../test/webhook-bot-mock.ts";
 import type { Bot } from "../discord/bot.ts";
 import { DadJokeBot } from "./dad-joke-bot.ts";
 
-const apiDownMessage =
-  "Sorry folks, no dad joke today. The joke API is down, so you're spared.";
-
-function scenario(
-  request: (request: Request) => Promise<Response>,
-  options: {
-    bot?: Bot;
-    wait?: () => Promise<void>;
-  } = {},
-) {
-  const webhook = new WebhookBotMock("dad");
-  const delays: number[] = [];
-  const wait = options.wait ?? (() => Promise.resolve());
-  const bot = new DadJokeBot(
-    options.bot ?? webhook,
-    { url: "https://dad-jokes.p.rapidapi.com/random", key: "fake" },
-    request,
-    (ms) => {
-      delays.push(ms);
-      return wait();
-    },
-    new FakeScheduler(),
-  );
-
-  return { bot, webhook, delays };
-}
-
 describe(DadJokeBot.name, () => {
+  const apiDownMessage =
+    "Sorry folks, no dad joke today. The joke API is down, so you're spared.";
+
+  let webhook: WebhookBotMock;
+  let http: FakeHttpService;
+  let delays: number[];
+  let wait: () => Promise<void>;
+  let bot: DadJokeBot;
+
+  beforeEach(() => {
+    webhook = new WebhookBotMock("dad");
+    http = new FakeHttpService();
+    delays = [];
+    wait = () => Promise.resolve();
+    bot = new DadJokeBot(
+      webhook,
+      { url: "https://dad-jokes.p.rapidapi.com/random", key: "fake" },
+      http,
+      (ms) => {
+        delays.push(ms);
+        return wait();
+      },
+      new FakeScheduler(),
+    );
+  });
+
   it("sends the setup and waits twenty seconds before sending the punchline", async () => {
     const paused = Promise.withResolvers<void>();
     const resume = Promise.withResolvers<void>();
-    const requests: Request[] = [];
-    const { bot, webhook, delays } = scenario(
-      (request) => {
-        requests.push(request);
-        return Promise.resolve(
-          Response.json({
-            body: [{ setup: " Question? ", punchline: "Answer!" }],
-          }),
-        );
-      },
-      {
-        wait: () => {
-          paused.resolve();
-          return resume.promise;
-        },
-      },
+    wait = () => {
+      paused.resolve();
+      return resume.promise;
+    };
+    http.respondWith(
+      Response.json({
+        body: [{ setup: " Question? ", punchline: "Answer!" }],
+      }),
     );
 
     const delivery = bot.run();
@@ -59,13 +51,14 @@ describe(DadJokeBot.name, () => {
     resume.resolve();
     await delivery;
 
-    expect(requests).toHaveLength(1);
-    expect(requests[0].url).toBe("https://dad-jokes.p.rapidapi.com/random");
-    expect(requests[0].headers.get("X-Rapidapi-Key")).toBe("fake");
-    expect(requests[0].headers.get("X-Rapidapi-Host")).toBe(
-      "dad-jokes.p.rapidapi.com",
-    );
-    expect(requests[0].signal.aborted).toBe(false);
+    expect(http.requests).toHaveLength(1);
+    const request = http.requests[0];
+    const headers = new Headers(request.options?.headers);
+    expect(request.method).toBe("GET");
+    expect(request.url).toBe("https://dad-jokes.p.rapidapi.com/random");
+    expect(headers.get("X-Rapidapi-Key")).toBe("fake");
+    expect(headers.get("X-Rapidapi-Host")).toBe("dad-jokes.p.rapidapi.com");
+    expect(request.options?.signal?.aborted).toBe(false);
     expect(webhook.messages).toEqual(["Question?", "Answer!"]);
     expect(delays).toEqual([20_000]);
   });
@@ -103,18 +96,10 @@ describe(DadJokeBot.name, () => {
           Response.json({ body: [{ setup: "Incomplete", punchline: " " }] }),
       ],
       ["invalid JSON", () => new Response("unavailable")],
-      [
-        "a timeout",
-        () => {
-          throw new DOMException("timeout", "TimeoutError");
-        },
-      ],
     ] as const)(
       "posts the API-down message without waiting after %s",
       async (_, response) => {
-        const { bot, webhook, delays } = scenario(() =>
-          Promise.resolve().then(response),
-        );
+        http.respondWith(response());
 
         await bot.run();
 
@@ -122,6 +107,15 @@ describe(DadJokeBot.name, () => {
         expect(delays).toEqual([]);
       },
     );
+
+    it("posts the API-down message without waiting after a timeout", async () => {
+      http.failWith(new DOMException("timeout", "TimeoutError"));
+
+      await bot.run();
+
+      expect(webhook.messages).toEqual([apiDownMessage]);
+      expect(delays).toEqual([]);
+    });
   });
 
   describe("when Discord delivery fails", () => {
@@ -133,17 +127,25 @@ describe(DadJokeBot.name, () => {
           return Promise.reject(new Error("webhook failed"));
         },
       };
-      const { bot, delays } = scenario(
-        () =>
-          Promise.resolve(
-            Response.json({
-              body: [{ setup: "Question?", punchline: "Answer!" }],
-            }),
-          ),
-        { bot: failingBot },
+      const botWithFailingWebhook = new DadJokeBot(
+        failingBot,
+        { url: "https://dad-jokes.p.rapidapi.com/random", key: "fake" },
+        http,
+        (ms) => {
+          delays.push(ms);
+          return Promise.resolve();
+        },
+        new FakeScheduler(),
+      );
+      http.respondWith(
+        Response.json({
+          body: [{ setup: "Question?", punchline: "Answer!" }],
+        }),
       );
 
-      await expect(bot.run()).rejects.toThrow("webhook failed");
+      await expect(botWithFailingWebhook.run()).rejects.toThrow(
+        "webhook failed",
+      );
 
       expect(sent).toEqual(["Question?"]);
       expect(delays).toEqual([]);
