@@ -98,8 +98,9 @@ const crons = [
   ),
   new DadJokeBot(
     new WebhookBot(config.dadBotURL),
-    config.rapidAPIURL,
-    config.rapidAPIKey,
+    { url: config.rapidAPIURL, key: config.rapidAPIKey },
+    fetch,
+    Bun.sleep,
     scheduler,
   ),
   new DevDadJokeBot(

@@ -1,10 +1,15 @@
-import { CronJob, Scheduler } from "../lib/cron.ts";
 import { z } from "zod";
 import { Bot } from "../discord/bot.ts";
+import { CronJob, Scheduler } from "../lib/cron.ts";
 
 const jokeResponseSchema = z.object({
   body: z
-    .array(z.object({ setup: z.string(), punchline: z.string() }))
+    .array(
+      z.object({
+        setup: z.string().trim().min(1).max(2000),
+        punchline: z.string().trim().min(1).max(2000),
+      }),
+    )
     .nonempty(),
 });
 
@@ -13,8 +18,9 @@ export class DadJokeBot implements Disposable {
 
   constructor(
     private readonly bot: Bot,
-    private readonly rapidAPIURL: string,
-    private readonly rapidAPIKey: string,
+    private readonly rapidAPI: { url: string; key: string },
+    private readonly request: (request: Request) => Promise<Response>,
+    private readonly sleep: (ms: number) => Promise<void>,
     scheduler: Scheduler,
   ) {
     this.cron = new CronJob(
@@ -39,19 +45,43 @@ export class DadJokeBot implements Disposable {
     this.stop();
   }
 
-  private async run() {
-    const response = await fetch(this.rapidAPIURL, {
-      headers: {
-        "X-Rapidapi-Key": this.rapidAPIKey,
-        "X-Rapidapi-Host": "dad-jokes.p.rapidapi.com",
-      },
-    });
+  async run() {
+    let joke: { setup: string; punchline: string };
+
+    try {
+      joke = await this.fetchJoke();
+    } catch (error) {
+      console.warn("[DadJokeBot] RapidAPI request failed:", error);
+      await this.bot.send(
+        "Sorry folks, no dad joke today. The joke API is down, so you're spared.",
+      );
+      return;
+    }
+
+    await this.bot.send(joke.setup);
+    await this.sleep(20_000);
+    await this.bot.send(joke.punchline);
+  }
+
+  private async fetchJoke() {
+    const response = await this.request(
+      new Request(this.rapidAPI.url, {
+        headers: {
+          "X-Rapidapi-Key": this.rapidAPI.key,
+          "X-Rapidapi-Host": "dad-jokes.p.rapidapi.com",
+        },
+        signal: AbortSignal.timeout(10_000),
+      }),
+    );
+
+    if (!response.ok) {
+      throw new Error(`RapidAPI returned HTTP ${response.status}`);
+    }
+
     const {
-      body: [{ setup, punchline }],
+      body: [joke],
     } = jokeResponseSchema.parse(await response.json());
 
-    await this.bot.send(setup);
-    await Bun.sleep(20_000);
-    await this.bot.send(punchline);
+    return joke;
   }
 }
